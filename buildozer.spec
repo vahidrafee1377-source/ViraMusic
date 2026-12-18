@@ -1,30 +1,31 @@
 
-[app]
+name: Build ViraMusic APK
 
-title = ViraMusic
-package.name = viramusic
-package.domain = com.viramusic
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-source.dir = .
-source.include_exts = py,png,jpg,kv,atlas
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
 
-version = 1.0.0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-requirements = python3,kivy,pyjnius
+      - name: Build APK with Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          workdir: .
+          buildozer_version: stable
 
-orientation = portrait
-fullscreen = 0
-
-android.permissions = READ_MEDIA_AUDIO,READ_EXTERNAL_STORAGE
-
-android.api = 35
-android.minapi = 23
-android.ndk = 27b
-android.archs = arm64-v8a
-android.accept_sdk_license = True
-android.enable_androidx = True
-
-[buildozer]
-
-log_level = 2
-warn_on_root = 1
+      - name: Upload ViraMusic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViraMusic-APK
+          path: ${{ steps.buildozer.outputs.filename }}
+          if-no-files-found: error
