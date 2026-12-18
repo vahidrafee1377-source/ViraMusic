@@ -26,17 +26,47 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip \
+            git zip unzip wget \
             build-essential \
             autoconf automake libtool \
             pkg-config \
             zlib1g-dev libncurses5-dev \
             libncursesw5-dev libtinfo5 \
             cmake
+
+      - name: Install Android SDK
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+
+          cd "$RUNNER_TEMP"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O android-sdk.zip
+
+          mkdir -p android-tools
+          unzip -q android-sdk.zip -d android-tools
+
+          mkdir -p "$SDK/cmdline-tools/latest"
+          cp -a android-tools/cmdline-tools/. "$SDK/cmdline-tools/latest/"
+
+          ln -sfn "$SDK/cmdline-tools/latest" "$SDK/tools"
+
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+
+          chmod +x "$SDK/cmdline-tools/latest/bin/"*
+
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses || true
+
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+          test -f "$SDK/build-tools/35.0.0/aidl"
 
       - name: Install Buildozer
         run: |
